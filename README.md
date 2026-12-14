@@ -68,3 +68,7 @@ Implement `IUsageProvider` in `src/UsageMeter.Core/Providers` and add it to `Pro
 ```powershell
 dotnet test
 ```
+
+## License
+
+[MIT](LICENSE)
