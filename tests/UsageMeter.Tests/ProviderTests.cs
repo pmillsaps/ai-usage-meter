@@ -208,6 +208,42 @@ public sealed class ProviderTests : IDisposable
     }
 }
 
+public sealed class StripTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 14, 22, 0, 0, TimeSpan.Zero);
+    private static readonly UsageSnapshot Claude = new()
+    {
+        Metrics =
+        [
+            new("5 hours", 25, null, Now.AddHours(2), IsLimit: true),
+            new("7 days", 38, null, Now.AddDays(1), IsLimit: true),
+            new("7 days, Opus", 90, null, Now.AddMinutes(-1), IsLimit: true), // already reset
+            new("Tokens, last 7 days", Value: "1.6M"),
+        ],
+    };
+
+    [Fact]
+    public void Every_live_limit_or_one_at_a_time()
+    {
+        Assert.Equal(["5 hours", "7 days"], Claude.ForStrip(StripLimits.All, 0, Now).Select(m => m.Label));
+        Assert.Equal(["7 days"], Claude.ForStrip(StripLimits.Highest, 0, Now).Select(m => m.Label));
+        Assert.Equal(["5 hours", "7 days", "5 hours"], Enumerable.Range(0, 3).Select(t => Claude.ForStrip(StripLimits.Rotate, t, Now).Single().Label));
+        Assert.Empty(new UsageSnapshot().ForStrip(StripLimits.Rotate, 3, Now));
+    }
+
+    [Theory]
+    [InlineData("5 hours", "5h")]
+    [InlineData("7 days", "7d")]
+    [InlineData("7 days, Opus", "7d Opus")]
+    [InlineData("Spark: 30 minutes", "Spark 30m")]
+    [InlineData("Credit limit", "credits")]
+    public void Labels_are_shortened(string label, string expected) => Assert.Equal(expected, Format.Short(label));
+
+    [Fact]
+    public void The_choice_is_saved_by_name() =>
+        Assert.Contains("\"stripLimits\": \"rotate\"", JsonSerializer.Serialize(new AppConfig { StripLimits = StripLimits.Rotate }, ConfigStore.Json));
+}
+
 public sealed class PlacementTests
 {
     private static readonly PixelRect Area = new(0, 0, 1920, 1032);

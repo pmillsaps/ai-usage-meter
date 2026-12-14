@@ -24,6 +24,19 @@ public sealed record UsageSnapshot
     public Metric? Headline(DateTimeOffset now) =>
         Metrics.Where(m => m.Percent is not null && !(m.ResetsAt <= now)).MaxBy(m => m.Percent);
 
+    /// <summary>The limits to show on the strip. <paramref name="turn"/> picks one when they take turns.</summary>
+    public IReadOnlyList<Metric> ForStrip(StripLimits mode, int turn, DateTimeOffset now)
+    {
+        var limits = Metrics.Where(m => m.Percent is not null && !(m.ResetsAt <= now)).ToList();
+        return mode switch
+        {
+            _ when limits.Count == 0 => [],
+            StripLimits.All => limits,
+            StripLimits.Rotate => [limits[turn % limits.Count]],
+            _ => [limits.MaxBy(m => m.Percent)!],
+        };
+    }
+
     public static UsageSnapshot Waiting(string note, string source = "") =>
         new() { Status = ProviderStatus.Waiting, Note = note, Source = source };
 

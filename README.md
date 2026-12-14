@@ -2,7 +2,7 @@
 
 A Windows tray app (.NET 10) that shows how much of your Claude Code, Codex and other metered AI allowances you have used.
 
-- **The usage strip** shows every provider and is always visible. It starts above the tray. Drag it anywhere: it stays anchored to the nearest screen corner, or rides on the taskbar if you drop it there. Click it for details, right-click for the menu. **Position > Lock in place** prevents accidental moves.
+- **The usage strip** shows every provider and is always visible. It starts above the tray. Drag it anywhere: it stays anchored to the nearest screen corner, or rides on the taskbar if you drop it there. Click it for details, right-click for the menu. **Position > Lock in place** prevents accidental moves. **Limits shown** picks whether it shows every limit (such as 5 hours and 7 days), takes turns, or shows only the highest.
 - **In the tray:** an icon with one percentage: the provider closest to its limit, or one you choose. On first run it moves itself out of the hidden icons menu.
 - **Alerts** at 80% and 95%, once per limit period. Both thresholds can be changed.
 

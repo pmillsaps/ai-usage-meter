@@ -14,6 +14,7 @@ public sealed class AppConfig
     /// <summary>Install new versions by itself. Only applies to the installed version.</summary>
     public bool AutoUpdate { get; set; } = true;
     public bool ShowTaskbarWidget { get; set; } = true;
+    public StripLimits StripLimits { get; set; } = StripLimits.All;
     /// <summary>Every enabled provider on the taskbar, or only the leading one.</summary>
     public bool WidgetShowsAll { get; set; } = true;
     public int WidgetOpacity { get; set; } = 95;
@@ -34,6 +35,17 @@ public sealed class AppConfig
     public IEnumerable<ProviderConfig> Active => Providers.Where(p => p.Enabled);
 }
 
+/// <summary>Which of a provider's limits the strip shows.</summary>
+public enum StripLimits
+{
+    /// <summary>Side by side, such as 5 hours and 7 days.</summary>
+    All,
+    /// <summary>One at a time, taking turns every few seconds.</summary>
+    Rotate,
+    /// <summary>Only the one closest to running out.</summary>
+    Highest,
+}
+
 public sealed class ConfigStore(string directory)
 {
     // Not %APPDATA%: packaged apps see a private copy of that, and this file is meant to be hand-editable.
@@ -46,6 +58,7 @@ public sealed class ConfigStore(string directory)
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
     };

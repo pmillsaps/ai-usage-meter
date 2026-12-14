@@ -184,6 +184,7 @@ public sealed class AppController : IDisposable
             updated.WidgetLocked = Config.WidgetLocked;
             updated.WidgetOffset = Config.WidgetOffset;
             updated.WidgetOpacity = Config.WidgetOpacity;
+            updated.StripLimits = Config.StripLimits;
             updated.TrayIconPromoted = Config.TrayIconPromoted;
             updated.PinnedProviderId = Config.PinnedProviderId;
             Config = updated;

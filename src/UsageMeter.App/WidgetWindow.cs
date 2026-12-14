@@ -19,6 +19,8 @@ public sealed class WidgetWindow : Window
     private readonly AppController _app;
     private readonly StackPanel _items = new() { Orientation = Orientation.Horizontal };
     private readonly DispatcherTimer _follow = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _rotate = new() { Interval = TimeSpan.FromSeconds(5) };
+    private int _turn;
     private readonly Native.WinEventProc _onForeground; // held so the native hook's callback isn't collected
     private nint _hwnd, _hook;
     private System.Drawing.Point? _pressed;
@@ -57,8 +59,18 @@ public sealed class WidgetWindow : Window
         };
         SizeChanged += (_, _) => Place();
         _follow.Tick += (_, _) => Place();
+        _rotate.Tick += (_, _) =>
+        {
+            _turn++;
+            Render();
+        };
         Loaded += (_, _) => { Place(); _follow.Start(); };
-        Closed += (_, _) => { _follow.Stop(); Native.UnhookWinEvent(_hook); };
+        Closed += (_, _) =>
+        {
+            _follow.Stop();
+            _rotate.Stop();
+            Native.UnhookWinEvent(_hook);
+        };
     }
 
     /// <summary>Where the strip is, in screen pixels.</summary>
@@ -124,17 +136,22 @@ public sealed class WidgetWindow : Window
         Place();
         var shown = config.WidgetShowsAll ? config.Active : new[] { _app.Monitor.Headline(config, now) }.OfType<ProviderConfig>();
         _items.Children.Clear();
-        foreach (var p in shown) _items.Children.Add(Item(p, now));
+        var anyRotating = false;
+        foreach (var p in shown)
+        {
+            var snapshot = _app.Monitor.Latest(p.Id);
+            var metrics = snapshot?.ForStrip(config.StripLimits, _turn, now) ?? [];
+            anyRotating |= config.StripLimits == StripLimits.Rotate && snapshot?.ForStrip(StripLimits.All, 0, now).Count > 1;
+            _items.Children.Add(Item(p, snapshot, metrics, now));
+        }
         if (_items.Children.Count == 0)
             _items.Children.Add(new TextBlock { Text = "No providers", Foreground = Palette.Muted, FontSize = 11, Margin = new(6, 4, 6, 4) });
+        if (anyRotating != _rotate.IsEnabled) _rotate.IsEnabled = anyRotating;
     }
 
-    private StackPanel Item(ProviderConfig p, DateTimeOffset now)
+    private StackPanel Item(ProviderConfig p, UsageSnapshot? snapshot, IReadOnlyList<Metric> metrics, DateTimeOffset now)
     {
-        var snapshot = _app.Monitor.Latest(p.Id);
-        var metric = snapshot?.Headline(now);
         var stale = snapshot?.AsOf is { } at && now - at > StaleAfter;
-
         var badge = new Border
         {
             Background = Palette.Brand(p), CornerRadius = new(4), Padding = new(4, 1, 4, 2), VerticalAlignment = VerticalAlignment.Center,
@@ -144,36 +161,46 @@ public sealed class WidgetWindow : Window
                 FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Black,
             },
         };
-        var top = new TextBlock
+        var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(4, 0, 4, 0), Background = Brushes.Transparent, Children = { badge } };
+
+        if (metrics.Count == 0)
         {
-            Text = metric?.Percent is { } pct ? $"{pct:0}%" : "–",
-            FontSize = 13, FontWeight = FontWeights.SemiBold, LineHeight = 15, LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-            Foreground = metric?.Percent is { } v ? Palette.ForLevel(_app.Config, v, Palette.Text) : Palette.Muted,
-        };
-        var bottom = new TextBlock
-        {
-            Text = snapshot switch
+            var status = snapshot switch
             {
                 null => "loading",
                 { Status: ProviderStatus.Error } => "error",
-                _ when metric is null => snapshot.Status == ProviderStatus.Waiting ? "waiting" : "no limit",
-                _ when stale => $"{(int)(now - snapshot.AsOf!.Value).TotalHours switch { < 24 and var h => $"{h}h", var h => $"{h / 24}d" }} old",
-                _ when metric.ResetsAt is { } r => Format.Span(r - now),
-                _ => metric.Label,
-            },
-            FontSize = 9.5, LineHeight = 12, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, Foreground = Palette.Muted,
-        };
-        return new StackPanel
+                { Status: ProviderStatus.Waiting } => "waiting",
+                _ => "no limit",
+            };
+            item.Children.Add(Column("–", null, status, stale));
+            return item;
+        }
+        foreach (var m in metrics)
         {
-            Orientation = Orientation.Horizontal, Margin = new(4, 0, 4, 0), Background = Brushes.Transparent,
-            Children =
-            {
-                badge,
-                new StackPanel { Margin = new(6, 0, 0, 0), MinWidth = 34, Opacity = stale ? 0.7 : 1, Children = { top, bottom } },
-            },
-        };
+            var when = stale ? Age(now - snapshot!.AsOf!.Value) + " old" : m.ResetsAt is { } r ? Format.Span(r - now) : "";
+            item.Children.Add(Column($"{m.Percent:0}%", m.Percent, when.Length > 0 ? $"{Format.Short(m.Label)} · {when}" : Format.Short(m.Label), stale));
+        }
+        return item;
     }
 
+    private static string Age(TimeSpan t) => t.TotalHours < 24 ? $"{(int)t.TotalHours}h" : $"{(int)t.TotalDays}d";
+
+    private StackPanel Column(string value, double? percent, string detail, bool stale) => new()
+    {
+        Margin = new(7, 0, 0, 0), MinWidth = 34, Opacity = stale ? 0.7 : 1,
+        Children =
+        {
+            new TextBlock
+            {
+                Text = value, FontSize = 13, FontWeight = FontWeights.SemiBold, LineHeight = 15, LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                Foreground = percent is { } v ? Palette.ForLevel(_app.Config, v, Palette.Text) : Palette.Muted,
+            },
+            new TextBlock
+            {
+                Text = detail, FontSize = 9.5, LineHeight = 12, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, Foreground = Palette.Muted,
+            },
+        },
+    };
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         _pressed = Forms.Cursor.Position;

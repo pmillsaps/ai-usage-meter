@@ -19,6 +19,14 @@ public static class Format
         _ => $"{value.ToString("#,##0.##", CultureInfo.CurrentCulture)} {unit}",
     };
 
+    /// <summary>A label short enough for the strip: "5 hours" becomes "5h", "7 days, Opus" becomes "7d Opus".</summary>
+    public static string Short(string label)
+    {
+        var s = System.Text.RegularExpressions.Regex.Replace(label, @"(\d+) (minute|hour|day)s?", m => m.Groups[1].Value + m.Groups[2].Value[0]);
+        s = s.Replace("Credit limit", "credits").Replace("This month", "month").Replace(", ", " ").Replace(": ", " ");
+        return s.Length > 12 ? s[..11] + "…" : s;
+    }
+
     public static string Span(TimeSpan t)
     {
         if (t < TimeSpan.FromMinutes(1)) return "<1m";

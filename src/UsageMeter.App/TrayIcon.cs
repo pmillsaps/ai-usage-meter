@@ -57,6 +57,11 @@ public sealed class TrayIcon : IDisposable
 
         if (_app.Config.ShowTaskbarWidget)
         {
+            var limits = new Forms.ToolStripMenuItem("Limits shown");
+            foreach (var (mode, text) in new[] { (StripLimits.All, "All of them"), (StripLimits.Rotate, "Take turns"), (StripLimits.Highest, "Only the highest") })
+                limits.DropDownItems.Add(new Forms.ToolStripMenuItem(text, null, (_, _) => _app.Change(c => c.StripLimits = mode))
+                    { Checked = _app.Config.StripLimits == mode });
+            items.Add(limits);
             var opacity = new Forms.ToolStripMenuItem("Opacity");
             foreach (var value in new[] { 100, 95, 85, 70, 55, 40 })
                 opacity.DropDownItems.Add(new Forms.ToolStripMenuItem($"{value}%", null, (_, _) => _app.Change(c => c.WidgetOpacity = value))
