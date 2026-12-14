@@ -23,7 +23,7 @@ public static class Format
     public static string Short(string label)
     {
         var s = System.Text.RegularExpressions.Regex.Replace(label, @"(\d+) (minute|hour|day)s?", m => m.Groups[1].Value + m.Groups[2].Value[0]);
-        s = s.Replace("Credit limit", "credits").Replace("This month", "month").Replace(", ", " ").Replace(": ", " ");
+        s = s.Replace("Premium requests", "premium").Replace("Credit limit", "credits").Replace("This month", "month").Replace(", ", " ").Replace(": ", " ");
         return s.Length > 12 ? s[..11] + "…" : s;
     }
 

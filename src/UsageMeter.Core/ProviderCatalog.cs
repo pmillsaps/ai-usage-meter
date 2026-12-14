@@ -35,6 +35,13 @@ public static class ProviderCatalog
             new("codexHome", "CODEX_HOME", "Blank = ~/.codex. Set it to track a second account."),
         ], () => new CodexProvider()),
 
+        new("copilot", "GitHub Copilot monthly allowances (premium requests), using the GitHub CLI's sign-in.",
+        [
+            new("account", "GitHub account", "Blank = the GitHub CLI's active account"),
+            new("token", "Token", "Optional, instead of the GitHub CLI", Secret: true),
+            new("executable", "Path to gh.exe", "Blank = find it automatically"),
+        ], () => new CopilotProvider(Http)),
+
         new("openai-costs", "OpenAI API spend this month (organization admin key).",
         [
             new("apiKey", "Admin key", "Or ${env:OPENAI_ADMIN_KEY} to read an environment variable", Secret: true),
@@ -74,6 +81,7 @@ public static class ProviderCatalog
     [
         new("Claude Code", "claude-code", "CLD", "#E8825A", []),
         new("Codex", "codex", "CDX", "#10A37F", []),
+        new("GitHub Copilot", "copilot", "GHC", "#A371F7", []),
         new("OpenAI API spend", "openai-costs", "OAI", "#5B9BF3", []),
         new("Anthropic API spend", "anthropic-costs", "ANT", "#C98BDB", []),
         new("OpenRouter", "http-json", "OR", "#8C8CFF", new()

@@ -25,12 +25,13 @@ Then start `publish\AIUsageMeter.exe`. To start it with Windows, use Settings > 
 | Claude Code limits | Live from the `claude` command, using its own sign-in. If it is signed out: the newest of `~/.claude/usage-cache.json` and the Claude desktop app's `plan-usage-history.json` |
 | Claude Code tokens | Session transcripts in `~/.claude/projects` |
 | Codex | `codex app-server`, using Codex's own sign-in |
+| GitHub Copilot | Copilot's monthly allowances (premium requests), from the quota feed the Copilot editor extensions use. Signs in with the GitHub CLI (`gh`), or a token you enter. That feed isn't officially documented, so GitHub may change it. |
 | OpenAI / Anthropic API spend | The official cost reports. They need an organization **admin** key |
 | OpenRouter, DeepSeek | Their key and balance APIs (presets of "Custom web API") |
 | Custom web API | Any JSON endpoint, with paths such as `data.usage` or `items[0].left` |
 | Custom script | Any program that prints JSON |
 
-The app never reads the login tokens of Claude Code or Codex. Keys you type in are encrypted with Windows DPAPI for your user account. You can also enter `${env:NAME}` to use an environment variable.
+The app never reads the login tokens of Claude Code or Codex. For Copilot it asks the GitHub CLI for its token and sends it only to api.github.com. Keys you type in are encrypted with Windows DPAPI for your user account. You can also enter `${env:NAME}` to use an environment variable.
 
 ### Live Claude limits
 

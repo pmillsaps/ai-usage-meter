@@ -121,6 +121,34 @@ public sealed class ProviderTests : IDisposable
     }
 
     [Fact]
+    public void Copilot_premium_requests_paid_plan()
+    {
+        var json = JsonDocument.Parse("""
+            {"login":"octo","copilot_plan":"individual_pro","quota_reset_date":"2027-01-01",
+             "quota_snapshots":{
+               "chat":{"entitlement":0,"remaining":0,"percent_remaining":100,"unlimited":true},
+               "completions":{"entitlement":0,"remaining":0,"percent_remaining":100,"unlimited":true},
+               "premium_interactions":{"entitlement":300,"remaining":210,"percent_remaining":70.0,"unlimited":false}}}
+            """).RootElement;
+        var s = CopilotProvider.Parse(json, Now);
+        var m = Assert.Single(s.Metrics);
+        Assert.Equal(("Premium requests", 30.0, "90 of 300"), (m.Label, m.Percent!.Value, m.Value));
+        Assert.Equal(new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), m.ResetsAt);
+        Assert.Equal(("Individual Pro", "octo"), (s.Plan, s.Account));
+    }
+
+    [Fact]
+    public void Copilot_free_plan_counts_down_monthly_amounts()
+    {
+        var json = JsonDocument.Parse("""
+            {"copilot_plan":"free","limited_user_reset_date":"2027-01-05",
+             "monthly_quotas":{"chat":50,"completions":2000},"limited_user_quotas":{"chat":40,"completions":1500}}
+            """).RootElement;
+        var s = CopilotProvider.Parse(json, Now);
+        Assert.Equal([("Chat", 20.0), ("Completions", 25.0)], s.Metrics.Select(m => (m.Label, m.Percent!.Value)));
+    }
+
+    [Fact]
     public void Codex_credit_limit_and_windows()
     {
         var limits = Json("""
@@ -237,6 +265,7 @@ public sealed class StripTests
     [InlineData("7 days, Opus", "7d Opus")]
     [InlineData("Spark: 30 minutes", "Spark 30m")]
     [InlineData("Credit limit", "credits")]
+    [InlineData("Premium requests", "premium")]
     public void Labels_are_shortened(string label, string expected) => Assert.Equal(expected, Format.Short(label));
 
     [Fact]
