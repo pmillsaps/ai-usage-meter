@@ -23,6 +23,8 @@ public sealed class AppConfig
     public WidgetAnchor WidgetAnchor { get; set; } = new();
     /// <summary>Stops the widget from being dragged by accident.</summary>
     public bool WidgetLocked { get; set; }
+    /// <summary>Providers stacked top to bottom instead of side by side.</summary>
+    public bool WidgetVertical { get; set; }
     /// <summary>On the taskbar: gap in pixels between the widget and the notification area.</summary>
     public int WidgetOffset { get; set; } = DefaultWidgetOffset;
     /// <summary>Provider shown in the tray. Null means whichever is closest to its limit.</summary>

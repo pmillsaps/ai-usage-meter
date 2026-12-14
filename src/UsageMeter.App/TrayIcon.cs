@@ -67,6 +67,11 @@ public sealed class TrayIcon : IDisposable
                 limits.DropDownItems.Add(new Forms.ToolStripMenuItem(text, null, (_, _) => _app.Change(c => c.StripLimits = mode))
                     { Checked = _app.Config.StripLimits == mode });
             items.Add(limits);
+            var layout = new Forms.ToolStripMenuItem("Layout");
+            foreach (var (vertical, text) in new[] { (false, "Horizontal"), (true, "Vertical") })
+                layout.DropDownItems.Add(new Forms.ToolStripMenuItem(text, null, (_, _) => _app.Change(c => c.WidgetVertical = vertical))
+                    { Checked = _app.Config.WidgetVertical == vertical });
+            items.Add(layout);
             var opacity = new Forms.ToolStripMenuItem("Opacity");
             foreach (var value in new[] { 100, 95, 85, 70, 55, 40 })
                 opacity.DropDownItems.Add(new Forms.ToolStripMenuItem($"{value}%", null, (_, _) => _app.Change(c => c.WidgetOpacity = value))

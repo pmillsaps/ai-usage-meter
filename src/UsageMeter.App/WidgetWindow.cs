@@ -135,6 +135,7 @@ public sealed class WidgetWindow : Window
         Opacity = config.WidgetOpacity / 100.0;
         Place();
         var shown = config.WidgetShowsAll ? config.Active : new[] { _app.Monitor.Headline(config, now) }.OfType<ProviderConfig>();
+        _items.Orientation = config.WidgetVertical ? Orientation.Vertical : Orientation.Horizontal;
         _items.Children.Clear();
         var anyRotating = false;
         foreach (var p in shown)
@@ -161,7 +162,7 @@ public sealed class WidgetWindow : Window
                 FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.Black,
             },
         };
-        var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(4, 0, 4, 0), Background = Brushes.Transparent, Children = { badge } };
+        var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = _app.Config.WidgetVertical ? new(4, 2, 4, 2) : new(4, 0, 4, 0), Background = Brushes.Transparent, Children = { badge } };
 
         if (metrics.Count == 0)
         {
