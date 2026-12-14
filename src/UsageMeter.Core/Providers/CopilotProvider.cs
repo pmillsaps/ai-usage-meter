@@ -90,7 +90,9 @@ public sealed class CopilotProvider(HttpClient http) : IUsageProvider
         {
             AsOf = now,
             Source = "GitHub Copilot",
-            Plan = JsonPath.Text(root, "copilot_plan") is { } plan ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(plan.Replace('_', ' ')) : null,
+            // Both Free and Pro report copilot_plan "individual"; the SKU tells them apart.
+            Plan = JsonPath.Text(root, "access_type_sku")?.StartsWith("free", StringComparison.OrdinalIgnoreCase) == true ? "Free"
+                : JsonPath.Text(root, "copilot_plan") is { } plan ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(plan.Replace('_', ' ')) : null,
             Account = JsonPath.Text(root, "login"),
             Metrics = metrics.Count > 0 ? metrics : [new("Premium requests", Value: "unlimited")],
         };

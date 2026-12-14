@@ -149,6 +149,21 @@ public sealed class ProviderTests : IDisposable
     }
 
     [Fact]
+    public void Copilot_free_plan_in_snapshots_skips_empty_premium_allowance()
+    {
+        var json = JsonDocument.Parse("""
+            {"access_type_sku":"free_limited_copilot","copilot_plan":"individual","quota_reset_date_utc":"2027-01-01T00:00:00Z",
+             "quota_snapshots":{
+               "chat":{"entitlement":200,"remaining":150,"percent_remaining":75.0,"unlimited":false},
+               "completions":{"entitlement":2000,"remaining":2000,"percent_remaining":100.0,"unlimited":false},
+               "premium_interactions":{"entitlement":0,"remaining":0,"percent_remaining":0.0,"unlimited":false}}}
+            """).RootElement;
+        var s = CopilotProvider.Parse(json, Now);
+        Assert.Equal("Free", s.Plan);
+        Assert.Equal([("Chat", 25.0), ("Completions", 0.0)], s.Metrics.Select(m => (m.Label, m.Percent!.Value)));
+    }
+
+    [Fact]
     public void Codex_credit_limit_and_windows()
     {
         var limits = Json("""
