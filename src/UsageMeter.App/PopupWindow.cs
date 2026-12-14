@@ -16,6 +16,8 @@ public sealed class PopupWindow : Window
     private readonly StackPanel _cards = new();
     private readonly Button _refresh;
     private readonly ScrollViewer _scroll;
+    private readonly Border _update;
+    private readonly TextBlock _updateText;
     private DateTime _hiddenAt;
 
     public PopupWindow(AppController app)
@@ -41,12 +43,23 @@ public sealed class PopupWindow : Window
         footer.Children.Add(_refresh);
         footer.Children.Add(settings);
         DockPanel.SetDock(footer, Dock.Bottom);
+        var install = FlatButton("Install", () => { Hide(); _ = _app.UpdateNowAsync(); });
+        install.Padding = new(10, 3, 10, 3);
+        DockPanel.SetDock(install, Dock.Right);
+        _updateText = Text("", 11.5, Palette.Text);
+        _updateText.VerticalAlignment = VerticalAlignment.Center;
+        _update = new Border
+        {
+            Background = Palette.Card, CornerRadius = new(8), Padding = new(12, 7, 8, 7), Margin = new(0, 10, 0, 0),
+            Child = new DockPanel { Children = { install, _updateText } },
+        };
+        DockPanel.SetDock(_update, Dock.Bottom);
 
         Content = new Border
         {
             Background = (Brush)Application.Current.Resources["PanelBrush"],
             BorderBrush = Palette.Line, BorderThickness = new(1), CornerRadius = new(10), Padding = new(12),
-            Child = new DockPanel { Children = { footer, _scroll } },
+            Child = new DockPanel { Children = { footer, _update, _scroll } },
         };
         Deactivated += (_, _) => Hide();
         IsVisibleChanged += (_, _) => { if (!IsVisible) _hiddenAt = DateTime.UtcNow; };
@@ -95,6 +108,9 @@ public sealed class PopupWindow : Window
         var now = DateTimeOffset.UtcNow;
         _refresh.Content = _app.Refreshing ? "Refreshing…" : "Refresh";
         _refresh.IsEnabled = !_app.Refreshing;
+        var version = _app.Updater.AvailableVersion;
+        _update.Visibility = version is null ? Visibility.Collapsed : Visibility.Visible;
+        _updateText.Text = $"Version {version} is available.";
         _cards.Children.Clear();
         foreach (var p in _app.Config.Active) _cards.Children.Add(Card(p, _app.Monitor.Latest(p.Id), now));
         if (_cards.Children.Count == 0) _cards.Children.Add(Text("No providers yet. Add one in Settings.", 12, Palette.Muted));

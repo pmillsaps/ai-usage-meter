@@ -15,6 +15,7 @@ public sealed class TrayIcon : IDisposable
     private readonly Forms.NotifyIcon _icon = new();
     private (string Text, Color Color) _drawn;
     private Forms.ContextMenuStrip? _pointerMenu;
+    private bool _balloonIsUpdate;
 
     public TrayIcon(AppController app)
     {
@@ -31,7 +32,11 @@ public sealed class TrayIcon : IDisposable
         {
             if (e.Button == Forms.MouseButtons.Left) _app.TogglePopup();
         };
-        _icon.BalloonTipClicked += (_, _) => _app.TogglePopup();
+        _icon.BalloonTipClicked += (_, _) =>
+        {
+            if (_balloonIsUpdate) _ = _app.ConfirmUpdateAsync();
+            else _app.TogglePopup();
+        };
         _icon.Visible = true;
     }
 
@@ -88,7 +93,13 @@ public sealed class TrayIcon : IDisposable
         items.Add(new Forms.ToolStripMenuItem("Start with Windows", null, (_, _) => Autostart.Enabled = !autostart) { Checked = autostart });
         items.Add("Settings…", null, (_, _) => _app.OpenSettings());
         if (_app.Updater.Installed)
-            items.Add(_app.Updater.AvailableVersion is { } v ? $"Update to {v}" : "Check for updates", null, (_, _) => _ = _app.UpdateNowAsync());
+        {
+            var updates = new Forms.ToolStripMenuItem("Updates");
+            updates.DropDownItems.Add(_app.Updater.AvailableVersion is { } v ? $"Install update {v}" : "Check for updates", null, (_, _) => _ = _app.UpdateNowAsync());
+            updates.DropDownItems.Add(new Forms.ToolStripMenuItem("Install without asking", null, (_, _) => _app.Change(c => c.AutoUpdate = !c.AutoUpdate))
+                { Checked = _app.Config.AutoUpdate });
+            items.Add(updates);
+        }
         items.Add(new Forms.ToolStripSeparator());
         items.Add(new Forms.ToolStripMenuItem($"Version {_app.Updater.CurrentVersion}") { Enabled = false });
         items.Add("Exit", null, (_, _) => System.Windows.Application.Current.Shutdown());
@@ -146,8 +157,16 @@ public sealed class TrayIcon : IDisposable
         _icon.Text = text.Length == 0 ? "AI Usage Meter" : text.Length > 127 ? text[..126] + "…" : text; // Windows caps tooltips at 127
     }
 
+    public void NotifyUpdate(string version)
+    {
+        _balloonIsUpdate = true;
+        _icon.ShowBalloonTip(15_000, $"AI Usage Meter {version} is available",
+            "Click here to install it, or use Install in the meter's panel.", Forms.ToolTipIcon.Info);
+    }
+
     public void Notify(List<Alert> alerts)
     {
+        _balloonIsUpdate = false;
         var now = DateTimeOffset.UtcNow;
         var body = string.Join("\n", alerts.Select(a =>
             $"{a.Provider.Name}: {a.Metric.Percent:0}% of {a.Metric.Label} used" + (a.Metric.ResetsAt is { } r ? $", {Format.Reset(r, now)}" : "")));

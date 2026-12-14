@@ -11,8 +11,8 @@ public sealed class AppConfig
     public int WarnPercent { get; set; } = 80;
     public int CriticalPercent { get; set; } = 95;
     public bool Notifications { get; set; } = true;
-    /// <summary>Install new versions by itself. Only applies to the installed version.</summary>
-    public bool AutoUpdate { get; set; } = true;
+    /// <summary>Install new versions without asking. Off by default: the app only says one is available.</summary>
+    public bool AutoUpdate { get; set; }
     public bool ShowTaskbarWidget { get; set; } = true;
     public StripLimits StripLimits { get; set; } = StripLimits.All;
     /// <summary>Every enabled provider on the taskbar, or only the leading one.</summary>

@@ -8,7 +8,7 @@ A Windows tray app (.NET 10) that shows how much of your Claude Code, Codex and 
 
 ## Install it
 
-Download the setup program from [ai-usage-meter-installer](https://github.com/pmillsaps/ai-usage-meter-installer/releases/latest). It needs no admin rights, and the installed version updates itself.
+Download the setup program from [ai-usage-meter-installer](https://github.com/pmillsaps/ai-usage-meter-installer/releases/latest). It needs no admin rights. The installed version tells you when there is a new version and installs it when you say so; to have it update without asking, right-click the strip and choose **Updates > Install without asking**.
 
 ## Build it yourself
 

@@ -34,7 +34,7 @@
                               IsEnabled="{Binding IsChecked, ElementName=ShowWidget}"/>
                     <CheckBox x:Name="StartWithWindows" Content="Start when I sign in to Windows" Margin="0,4,0,0"/>
                     <CheckBox x:Name="Notify" Content="Notify me when a limit is getting close" Margin="0,4,0,0"/>
-                    <CheckBox x:Name="AutoUpdate" Content="Install updates automatically" Margin="0,4,0,0"/>
+                    <CheckBox x:Name="AutoUpdate" Content="Install updates without asking" Margin="0,4,0,0"/>
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="220"/>

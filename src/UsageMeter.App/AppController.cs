@@ -18,6 +18,8 @@ public sealed class AppController : IDisposable
     private WidgetWindow? _widget;
     private SettingsWindow? _settings;
     private DateTimeOffset _lastRefresh;
+    private string? _announced;
+    private bool _settingsOpenedWith;
 
     public AppController(ConfigStore store, AppConfig config)
     {
@@ -33,10 +35,15 @@ public sealed class AppController : IDisposable
             Render(); // countdowns move even when the numbers don't
             if (Config.AutoUpdate) Updater.InstallIfReady();
         };
-        _updateTimer.Tick += (_, _) =>
+        _updateTimer.Tick += async (_, _) =>
         {
             _updateTimer.Interval = TimeSpan.FromHours(6);
-            _ = Updater.CheckAsync(download: Config.AutoUpdate);
+            await Updater.CheckAsync(download: Config.AutoUpdate);
+            // Asking is the default: say so once per version, and wait for a yes before downloading anything.
+            if (Config.AutoUpdate || Updater.AvailableVersion is not { } version || version == _announced) return;
+            _announced = version;
+            _tray.NotifyUpdate(version);
+            Render();
         };
     }
 
@@ -157,7 +164,16 @@ public sealed class AppController : IDisposable
         }
     }
 
-    /// <summary>The menu's "Check for updates": installs at once if there is one, and always says what happened.</summary>
+    /// <summary>For the notification: confirms first, since a click on it may be a stray one.</summary>
+    public async Task ConfirmUpdateAsync()
+    {
+        if (Updater.AvailableVersion is not { } version) return;
+        var answer = MessageBox.Show($"Install AI Usage Meter {version} now? The meter closes and reopens in a few seconds.",
+            "AI Usage Meter", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Yes) await UpdateNowAsync();
+    }
+
+    /// <summary>"Check for updates", or "Install" once one is known: installs at once if there is one, and always says what happened.</summary>
     public async Task UpdateNowAsync()
     {
         if (await Updater.CheckAsync(download: true) is { } error)
@@ -174,6 +190,7 @@ public sealed class AppController : IDisposable
             _settings.Activate();
             return;
         }
+        _settingsOpenedWith = Config.AutoUpdate;
         _settings = new SettingsWindow(Config, _protector, _store.FilePath);
         _settings.Closed += (_, _) => _settings = null;
         _settings.Saved += updated =>
@@ -185,6 +202,7 @@ public sealed class AppController : IDisposable
             updated.WidgetOffset = Config.WidgetOffset;
             updated.WidgetOpacity = Config.WidgetOpacity;
             updated.StripLimits = Config.StripLimits;
+            updated.AutoUpdate = Config.AutoUpdate == _settingsOpenedWith ? updated.AutoUpdate : Config.AutoUpdate;
             updated.TrayIconPromoted = Config.TrayIconPromoted;
             updated.PinnedProviderId = Config.PinnedProviderId;
             Config = updated;
