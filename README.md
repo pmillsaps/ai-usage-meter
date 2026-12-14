@@ -6,7 +6,11 @@ A Windows tray app (.NET 10) that shows how much of your Claude Code, Codex and 
 - **In the tray:** an icon with one percentage: the provider closest to its limit, or one you choose. On first run it moves itself out of the hidden icons menu.
 - **Alerts** at 80% and 95%, once per limit period. Both thresholds can be changed.
 
-## Run it
+## Install it
+
+Download the setup program from [ai-usage-meter-installer](https://github.com/pmillsaps/ai-usage-meter-installer/releases/latest). It needs no admin rights, and the installed version updates itself.
+
+## Build it yourself
 
 ```powershell
 dotnet publish src/UsageMeter.App -c Release -o publish

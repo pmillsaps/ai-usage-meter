@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -9,6 +9,8 @@ namespace UsageMeter.App;
 
 public partial class App : Application
 {
+    public const string StatusLineArgument = "--statusline";
+
     private Mutex? _single;
     private EventWaitHandle? _showPanel;
     private AppController? _controller;
@@ -16,7 +18,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        if (e.Args.Contains("--statusline"))
+        if (e.Args.Contains(StatusLineArgument))
         {
             CaptureStatusLine();
             Shutdown();

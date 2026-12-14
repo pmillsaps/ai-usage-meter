@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
         WidgetAll.IsChecked = _draft.WidgetShowsAll;
         StartWithWindows.IsChecked = Autostart.Enabled;
         Notify.IsChecked = _draft.Notifications;
+        AutoUpdate.IsChecked = _draft.AutoUpdate;
         Refresh.Text = _draft.RefreshMinutes.ToString();
         Warn.Text = _draft.WarnPercent.ToString();
         Critical.Text = _draft.CriticalPercent.ToString();
@@ -211,6 +212,7 @@ public partial class SettingsWindow : Window
         _draft.ShowTaskbarWidget = ShowWidget.IsChecked == true;
         _draft.WidgetShowsAll = WidgetAll.IsChecked == true;
         _draft.Notifications = Notify.IsChecked == true;
+        _draft.AutoUpdate = AutoUpdate.IsChecked == true;
         if (Autostart.Enabled != (StartWithWindows.IsChecked == true)) Autostart.Enabled = StartWithWindows.IsChecked == true;
         Saved?.Invoke(_draft);
         Close();

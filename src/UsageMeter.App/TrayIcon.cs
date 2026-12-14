@@ -82,7 +82,10 @@ public sealed class TrayIcon : IDisposable
         var autostart = Autostart.Enabled;
         items.Add(new Forms.ToolStripMenuItem("Start with Windows", null, (_, _) => Autostart.Enabled = !autostart) { Checked = autostart });
         items.Add("Settings…", null, (_, _) => _app.OpenSettings());
+        if (_app.Updater.Installed)
+            items.Add(_app.Updater.AvailableVersion is { } v ? $"Update to {v}" : "Check for updates", null, (_, _) => _ = _app.UpdateNowAsync());
         items.Add(new Forms.ToolStripSeparator());
+        items.Add(new Forms.ToolStripMenuItem($"Version {_app.Updater.CurrentVersion}") { Enabled = false });
         items.Add("Exit", null, (_, _) => System.Windows.Application.Current.Shutdown());
 
         void Choice(string text, string? id) => lead.DropDownItems.Add(

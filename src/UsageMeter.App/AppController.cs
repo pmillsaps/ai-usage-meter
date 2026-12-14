@@ -12,6 +12,7 @@ public sealed class AppController : IDisposable
     private readonly DpapiProtector _protector = new();
     private readonly DispatcherTimer _refreshTimer = new();
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromSeconds(20) }; // then every few hours
     private readonly TrayIcon _tray;
     private readonly PopupWindow _popup;
     private WidgetWindow? _widget;
@@ -23,20 +24,32 @@ public sealed class AppController : IDisposable
         _store = store;
         Config = config;
         Monitor = new UsageMonitor(_protector);
+        Updater = new Updater(() => _settings is null && !_popup!.IsVisible);
         _tray = new TrayIcon(this);
         _popup = new PopupWindow(this);
         _refreshTimer.Tick += (_, _) => _ = RefreshAsync();
-        _clockTimer.Tick += (_, _) => Render(); // countdowns move even when the numbers don't
+        _clockTimer.Tick += (_, _) =>
+        {
+            Render(); // countdowns move even when the numbers don't
+            if (Config.AutoUpdate) Updater.InstallIfReady();
+        };
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = TimeSpan.FromHours(6);
+            _ = Updater.CheckAsync(download: Config.AutoUpdate);
+        };
     }
 
     public AppConfig Config { get; private set; }
     public UsageMonitor Monitor { get; }
+    public Updater Updater { get; }
     public bool Refreshing { get; private set; }
 
     public void Start()
     {
         Apply();
         _clockTimer.Start();
+        if (Updater.Installed) _updateTimer.Start();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         if (!Config.TrayIconPromoted) _ = PromoteTrayIconAsync();
     }
@@ -144,6 +157,16 @@ public sealed class AppController : IDisposable
         }
     }
 
+    /// <summary>The menu's "Check for updates": installs at once if there is one, and always says what happened.</summary>
+    public async Task UpdateNowAsync()
+    {
+        if (await Updater.CheckAsync(download: true) is { } error)
+            MessageBox.Show($"Couldn't check for updates.\n\n{error}", "AI Usage Meter", MessageBoxButton.OK, MessageBoxImage.Warning);
+        else if (Updater.AvailableVersion is null)
+            MessageBox.Show($"You have the latest version ({Updater.CurrentVersion}).", "AI Usage Meter");
+        else Updater.InstallIfReady(force: true);
+    }
+
     public void OpenSettings()
     {
         if (_settings is not null)
@@ -176,6 +199,7 @@ public sealed class AppController : IDisposable
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _refreshTimer.Stop();
         _clockTimer.Stop();
+        _updateTimer.Stop();
         _tray.Dispose();
     }
 }
